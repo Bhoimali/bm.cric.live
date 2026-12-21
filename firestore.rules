@@ -1,0 +1,30 @@
+rules_version = '2';
+service cloud.firestore {
+ match /databases/{database}/documents {
+  function signedIn(){ return request.auth != null; }
+  function role(){ return get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role; }
+  function isStaff(){ return signedIn() && role() in ['admin','scorer']; }
+  function isAdmin(){ return signedIn() && role() == 'admin'; }
+  match /matches/{id} {
+   allow read: if true;
+   allow create, update: if isStaff();
+   allow delete: if isAdmin();
+  }
+  match /tournaments/{id} {
+   allow read: if true;
+   allow create, update, delete: if isAdmin();
+  }
+  match /teams/{id} {
+   allow read: if true;
+   allow create, update, delete: if isAdmin();
+  }
+  match /players/{id} {
+   allow read: if true;
+   allow create, update, delete: if isAdmin();
+  }
+  match /users/{uid} {
+   allow read: if signedIn() && (request.auth.uid == uid || isAdmin());
+   allow create, update, delete: if isAdmin();
+  }
+ }
+}
