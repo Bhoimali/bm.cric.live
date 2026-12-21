@@ -51,7 +51,16 @@ function subscribeMatches(){
 $("loginForm").addEventListener("submit",async e=>{
  e.preventDefault();if(demoMode){$("loginMsg").textContent="पहले firebase-config.js में Firebase config भरें।";return}
  try{await signInWithEmailAndPassword(auth,$("email").value,$("password").value);$("loginMsg").textContent="Login सफल।"}
- catch(err){$("loginMsg").textContent=authError(err.code)}
+
+ 
+catch(err){
+  console.error("LOGIN ERROR FULL:", err);
+
+  $("loginMsg").textContent =
+    "Login Error: " + (err.message || err.code || String(err));
+}
+
+ 
 });
 function authError(c){return c==="auth/invalid-credential"?"Email या password गलत है।":"Login नहीं हुआ: "+c}
 function renderControlPanel(){
