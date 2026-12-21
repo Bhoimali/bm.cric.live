@@ -97,12 +97,54 @@ async function cricketEvent(m,event){
 async function undoLast(m){try{const ref=doc(db,"matches",m.id);await runTransaction(db,async tx=>{const s=await tx.get(ref);const d=s.data();if(!d.lastState)throw Error("Undo उपलब्ध नहीं");tx.update(ref,{...d.lastState,lastState:null})});toast("Last update undo हुआ")}catch(e){toast(e.message)}}
 async function kabaddiPoint(m,key){const side=key.endsWith("A")?"runs":"secondRuns";try{const ref=doc(db,"matches",m.id);await runTransaction(db,async tx=>{const s=await tx.get(ref);const d=s.data();tx.update(ref,{[side]:(d[side]||0)+1,status:"live",lastKabaddiEvent:key})})}catch(e){toast(e.message)}}
 if(!demoMode){
- const app=initializeApp(firebaseConfig);db=getFirestore(app);auth=getAuth(app);subscribeMatches();loadCollections();
- onAuthStateChanged(auth,async user=>{
-  currentUser=user;if(!user){userRole=null;$("controlPanel").classList.add("hidden");return}
-  try{const snap=await getDoc(doc(db,"users",user.uid));userRole=snap.exists()?snap.data().role:null;if(!["admin","scorer"].includes(userRole)){toast("इस खाते को scorer/admin अनुमति नहीं है।");await signOut(auth);return}renderControlPanel()}
-  catch(e){toast("User role नहीं मिला। users/{uid} document जाँचें।")}
- });
+ 
+ 
+
+onAuthStateChanged(auth, async user => {
+  currentUser = user;
+
+  if (!user) {
+    userRole = null;
+    $("controlPanel").classList.add("hidden");
+    return;
+  }
+
+  try {
+    console.log("LOGIN UID:", user.uid);
+
+    const snap = await getDoc(doc(db, "users", user.uid));
+
+    console.log("USER DOCUMENT EXISTS:", snap.exists());
+
+    if (!snap.exists()) {
+      $("loginMsg").textContent =
+        "Error: Firestore users में Admin UID का Document नहीं मिला।";
+      return;
+    }
+
+    userRole = snap.data().role;
+
+    console.log("USER ROLE:", userRole);
+
+    if (!["admin", "scorer"].includes(userRole)) {
+      $("loginMsg").textContent =
+        "Error: गलत Role मिला: " + userRole;
+      return;
+    }
+
+    renderControlPanel();
+
+    $("loginMsg").textContent = "Admin Panel सफलतापूर्वक खुल गया।";
+
+  } catch (e) {
+    console.error("ADMIN PANEL ERROR:", e);
+
+    $("loginMsg").textContent =
+      "Admin Panel Error: " + e.message;
+  }
+});
+
+ 
 }else{
  $("matchList").innerHTML='<div class="empty">Demo preview: Firebase config जोड़ने पर आपके वास्तविक लाइव मैच यहाँ दिखाई देंगे।</div>';
  $("tournamentList").innerHTML='<div class="tile"><h3>BM Society Cup</h3><p>Example tournament card</p></div>';
